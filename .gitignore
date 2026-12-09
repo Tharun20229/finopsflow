@@ -1,0 +1,11 @@
+.env
+data/*
+!data/.gitkeep
+*.parquet
+*.duckdb
+*.csv
+__pycache__/
+.venv/
+dbt_project/target/
+node_modules/
+dbt_project/logs/
