@@ -1,0 +1,64 @@
+# Day 3: mapping from the cleaned raw billing data to FOCUS columns.
+# Input : data/processed/billing_clean.parquet (output of ingestion/clean_raw.py)
+# Output: focus_billing table (built by focus/normalizer.py on Days 6-7)
+#
+# Rule types:
+#   column   - copy a raw column as is
+#   constant - the same value on every row (an assumption, see docs/focus_columns.md)
+#   lookup   - translate a raw column through a value map
+#   derived  - computed from a raw column (see "expression")
+# Columns starting with x_ are custom extensions, as the FOCUS spec requires.
+
+source: data/processed/billing_clean.parquet
+target_table: focus_billing
+
+columns:
+  # --- Account ---
+  BillingAccountId:   {type: constant, value: "BA-FINOPSFLOW"}
+  SubAccountId:       {type: column,   source: account_id}
+
+  # --- Time ---
+  BillingPeriodStart: {type: derived, source: billing_date, expression: first_day_of_month}
+  BillingPeriodEnd:   {type: derived, source: billing_date, expression: first_day_of_next_month}
+  ChargePeriodStart:  {type: column,  source: billing_date}
+  ChargePeriodEnd:    {type: derived, source: billing_date, expression: plus_one_day}
+
+  # --- Charge ---
+  BillingCurrency:    {type: constant, value: "USD"}
+  ChargeCategory:     {type: constant, value: "Usage"}
+  ChargeFrequency:    {type: constant, value: "Usage-Based"}
+
+  # --- Cost ---
+  BilledCost:         {type: column, source: cost_usd}
+  EffectiveCost:      {type: column, source: cost_usd}
+
+  # --- Usage ---
+  ConsumedQuantity:   {type: column, source: usage_quantity}
+  ConsumedUnit:       {type: column, source: usage_unit}
+
+  # --- Provider, region, service ---
+  ProviderName:       {type: constant, value: "AWS"}
+  RegionId:           {type: column,   source: region}
+  ServiceName:        {type: column,   source: service}
+  ServiceCategory:
+    type: lookup
+    source: service
+    map:
+      Compute:        Compute
+      Storage:        Storage
+      Database:       Databases
+      Networking:     Networking
+      "Load Balancing": Networking
+      Analytics:      Analytics
+      "AI/ML":        AI and Machine Learning
+
+  # --- Tags (JSON text, same style as the FOCUS sample) ---
+  Tags:
+    type: derived
+    source: department
+    expression: 'json_tag("department")'
+
+  # --- Custom extensions for unit economics ---
+  x_Transactions:     {type: column, source: transactions}
+  x_RevenueUsd:       {type: column, source: revenue_usd}
+  x_UsageNegative:    {type: column, source: usage_negative}
