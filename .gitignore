@@ -9,3 +9,4 @@ __pycache__/
 dbt_project/target/
 node_modules/
 dbt_project/logs/
+.pytest_cache/
