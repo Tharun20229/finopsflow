@@ -1,0 +1,35 @@
+FOCUS validation report
+Source: data\processed\focus_billing.parquet (99,880 rows)
+Reference: focus_sample_10000.csv (10,000 rows)
+
+[PASS] Column BillingAccountId: ours string, sample string
+[PASS] Column SubAccountId: ours string, sample string
+[PASS] Column BillingPeriodStart: ours timestamp, sample timestamp
+[PASS] Column BillingPeriodEnd: ours timestamp, sample timestamp
+[PASS] Column ChargePeriodStart: ours timestamp, sample timestamp
+[PASS] Column ChargePeriodEnd: ours timestamp, sample timestamp
+[PASS] Column BillingCurrency: ours string, sample string
+[PASS] Column ChargeCategory: ours string, sample string
+[PASS] Column ChargeFrequency: ours string, sample string
+[PASS] Column BilledCost: ours number, sample number
+[PASS] Column EffectiveCost: ours number, sample number
+[PASS] Column ConsumedQuantity: ours number, sample number
+[PASS] Column ConsumedUnit: ours string, sample string
+[PASS] Column ProviderName: ours string, sample string
+[PASS] Column RegionId: ours string, sample string
+[PASS] Column ServiceName: ours string, sample string
+[PASS] Column ServiceCategory: ours string, sample string
+[PASS] Column Tags: ours string, sample string
+[PASS] Custom columns start with x_: 3 custom column(s)
+[PASS] No nulls in mandatory columns: none
+[PASS] ChargeCategory is an allowed value: ['Usage']
+[PASS] ChargeFrequency is an allowed value: ['Usage-Based']
+[PASS] ServiceCategory appears in the FOCUS sample: 6 categories
+[PASS] BillingCurrency is a 3-letter code: ['USD']
+[PASS] ProviderName is not blank: ['AWS']
+[PASS] ChargePeriodStart is before ChargePeriodEnd
+[PASS] Charge period falls inside the billing period
+[PASS] Tags are valid JSON objects: 7 distinct tag values
+
+28 of 28 checks passed
+Scope: the 18 core columns only, not full FOCUS 1.0 conformance.
