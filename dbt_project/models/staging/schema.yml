@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_focus_billing
+    description: Cleaned view of focus_billing, one row per billing line item.
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: sub_account_id
+        data_tests: [not_null]
+      - name: service_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AI and Machine Learning', 'Analytics', 'Compute', 'Databases', 'Networking', 'Storage']
+      - name: charge_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Usage', 'Purchase', 'Tax', 'Credit', 'Adjustment']
+      - name: department
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Engineering', 'Operations', 'Analytics', 'Product', 'Marketing', 'Finance', 'Unassigned']
+      - name: billed_cost
+        data_tests: [not_null]
+      - name: effective_cost
+        data_tests: [not_null]

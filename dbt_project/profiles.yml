@@ -1,0 +1,9 @@
+# Local DuckDB connection. No passwords, so it is safe to commit.
+# Run dbt from inside the dbt_project folder: dbt looks for this file there.
+finopsflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/finopsflow.duckdb
+      threads: 4

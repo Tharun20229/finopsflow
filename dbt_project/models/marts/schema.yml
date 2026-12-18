@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: daily_cost_by_account_service
+    description: Cost, transactions and revenue per day, account and service category.
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: sub_account_id
+        data_tests: [not_null]
+      - name: service_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AI and Machine Learning', 'Analytics', 'Compute', 'Databases', 'Networking', 'Storage']
+      - name: effective_cost
+        data_tests: [not_null]
+      - name: line_items
+        data_tests: [not_null]
+
+  - name: monthly_cost_by_service_category
+    description: Monthly rollup of the daily table, by service category.
+    columns:
+      - name: billing_month
+        data_tests: [not_null]
+      - name: service_category
+        data_tests: [not_null]
+      - name: effective_cost
+        data_tests: [not_null]

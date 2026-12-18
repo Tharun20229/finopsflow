@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: finopsflow
+    description: Tables loaded into DuckDB by db/load_focus.py (FOCUS format).
+    schema: main
+    tables:
+      - name: focus_billing
+        description: 10M rows of normalized FOCUS billing data.
+        columns:
+          - name: BillingAccountId
+            data_tests: [not_null]
+          - name: SubAccountId
+            data_tests: [not_null]
+          - name: ChargePeriodStart
+            data_tests: [not_null]
+          - name: ServiceCategory
+            data_tests: [not_null]
+          - name: BilledCost
+            data_tests: [not_null]
+          - name: EffectiveCost
+            data_tests: [not_null]
