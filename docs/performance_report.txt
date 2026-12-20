@@ -1,0 +1,17 @@
+Performance report
+Machine: Windows 11, 16 CPU threads, Python 3.12.10, DuckDB 2.0.1
+Table: focus_billing, 10,000,000 rows. Each query: 1 cold run + 5 timed runs.
+
+Query                                          cold   median     best
+---------------------------------------------------------------------
+Monthly SUM(EffectiveCost)  [TARGET]         0.131s   0.019s   0.017s
+Cost by ServiceCategory                      0.035s   0.011s   0.011s
+Daily cost (365 groups)                      0.013s   0.013s   0.012s
+Cost by account and month                    0.037s   0.031s   0.031s
+Filtered: Compute cost in one quarter        0.007s   0.005s   0.005s
+Distinct accounts and regions                0.036s   0.019s   0.018s
+dbt mart: monthly by service category        0.002s   0.001s   0.000s
+
+Target: monthly SUM(EffectiveCost) over 10,000,000 rows in under 1 second
+Result: median 0.019s (warm) -> PASS
+Cold run: 0.131s (first query after opening the database; it also reads the table from disk)

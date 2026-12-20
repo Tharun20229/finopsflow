@@ -1,0 +1,36 @@
+FOCUS normalization audit
+Sample file: focus_sample_10000.csv (10,000 rows, 44 columns)
+
+Column               AWS EC2 (sample)               Azure VM (sample)              FinOpsFlow (ours)             
+-----------------------------------------------------------------------------------------------------------------
+BillingAccountId     1.23457E+12                    /providers/Microsoft.Billin... BA-FINOPSFLOW                 
+SubAccountId         11353890204                    /subscriptions/1caaa5a3-2b6... ACC-1001                      
+BillingPeriodStart   01-09-2024 00:00               01-09-2024 00:00               01-12-2025 00:00              
+BillingPeriodEnd     01-10-2024 00:00               01-10-2024 00:00               01-01-2026 00:00              
+ChargePeriodStart    24-09-2024 23:00               14-09-2024 00:00               01-12-2025 00:00              
+ChargePeriodEnd      25-09-2024 00:00               15-09-2024 00:00               02-12-2025 00:00              
+BillingCurrency      USD                            USD                            USD                           
+ChargeCategory       Usage                          Usage                          Usage                         
+ChargeFrequency      Usage-Based                    Usage-Based                    Usage-Based                   
+BilledCost           1.14                           0                              24.37                         
+EffectiveCost        1                              5.899248633                    24.37                         
+ConsumedQuantity     1                              17.25                          122.44                        
+ConsumedUnit         Hours                          Hours                          hours                         
+ProviderName         AWS                            Microsoft                      AWS                           
+RegionId             us-east-1                      westus                         eu-west-1                     
+ServiceName          Amazon Elastic Compute Cloud   Virtual Machines               Compute                       
+ServiceCategory      Compute                        Compute                        Compute                       
+Tags                 {"application": "BrightPath... {"CostCenter": "SubACM"}       {"department": "Operations"}  
+
+Audit checks
+  [PASS] AWS and Azure rows both populate all 18 core columns in the sample: AWS 9,441 rows, Microsoft 491 rows
+  [PASS] FinOpsFlow core columns have the same types as the sample: all 18 match
+  [PASS] Both sample rows fill every core column: all 18 filled
+  [PASS] EC2, VM and our Compute row use the same ServiceCategory: Compute
+
+Observations
+  AWS EC2: BilledCost 1.14 vs EffectiveCost 1.0 -> different (discount or prepaid commitment)
+  Azure VM: BilledCost 0.0 vs EffectiveCost 5.899248633 -> different (discount or prepaid commitment)
+  FinOpsFlow sets EffectiveCost equal to BilledCost because the raw data has no discount fields.
+
+4 of 4 audit checks passed
