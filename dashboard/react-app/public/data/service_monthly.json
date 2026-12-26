@@ -1,0 +1,14 @@
+[
+{"billing_month": "2025-12-01", "AI and Machine Learning": 23182.78326, "Analytics": 18842.597594, "Compute": 73181.482464, "Databases": 19654.850258, "Networking": 31387.056493, "Storage": 78984.831385},
+{"billing_month": "2026-01-01", "AI and Machine Learning": 19415.002167, "Analytics": 15419.410022, "Compute": 59208.081778, "Databases": 16819.068723, "Networking": 27985.965369, "Storage": 65852.393464},
+{"billing_month": "2026-02-01", "AI and Machine Learning": 17025.606191, "Analytics": 13387.574758, "Compute": 54058.601852, "Databases": 15201.347422, "Networking": 24765.340542, "Storage": 60887.794971},
+{"billing_month": "2026-03-01", "AI and Machine Learning": 18708.850812, "Analytics": 14475.007395, "Compute": 58980.817562, "Databases": 16799.797192, "Networking": 27482.901475, "Storage": 63157.046726},
+{"billing_month": "2026-04-01", "AI and Machine Learning": 18716.342117, "Analytics": 14590.991469, "Compute": 61281.938638, "Databases": 16113.576627, "Networking": 27262.849942, "Storage": 64638.62246},
+{"billing_month": "2026-05-01", "AI and Machine Learning": 20381.901143, "Analytics": 15977.982751, "Compute": 60990.969066, "Databases": 17435.567352, "Networking": 29566.403992, "Storage": 68424.221233},
+{"billing_month": "2026-06-01", "AI and Machine Learning": 20057.69778, "Analytics": 14960.415676, "Compute": 61527.181431, "Databases": 17118.667223, "Networking": 27120.647886, "Storage": 63137.087042},
+{"billing_month": "2026-07-01", "AI and Machine Learning": 20609.290695, "Analytics": 16412.357336, "Compute": 65619.402407, "Databases": 18101.960533, "Networking": 28203.347149, "Storage": 69620.330129},
+{"billing_month": "2026-08-01", "AI and Machine Learning": 21692.238263, "Analytics": 17416.258973, "Compute": 64483.90849, "Databases": 17598.367772, "Networking": 29698.370042, "Storage": 67943.569653},
+{"billing_month": "2026-09-01", "AI and Machine Learning": 20135.339032, "Analytics": 15554.998531, "Compute": 62395.781224, "Databases": 17877.17662, "Networking": 28113.820521, "Storage": 63477.088278},
+{"billing_month": "2026-10-01", "AI and Machine Learning": 20790.689764, "Analytics": 16894.072455, "Compute": 69472.488426, "Databases": 19315.83798, "Networking": 29887.194001, "Storage": 70357.839},
+{"billing_month": "2026-11-01", "AI and Machine Learning": 22261.196691, "Analytics": 17178.941211, "Compute": 65195.325255, "Databases": 19375.29416, "Networking": 29210.566044, "Storage": 70387.514556}
+]

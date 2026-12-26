@@ -1,0 +1,61 @@
+:root {
+  --bg: #f5f7fa;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #52606d;
+  --border: #d9e0e7;
+  --good: #1a7f4b;
+  --bad: #c0392b;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161c;
+    --card: #1b232c;
+    --text: #e6ebf0;
+    --muted: #a3b0bd;
+    --border: #2f3b47;
+    --good: #4cc38a;
+    --bad: #ff7b6e;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+.page { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+.status { padding: 48px 0; text-align: center; color: var(--muted); }
+
+.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 24px; }
+.header h1 { margin: 0; font-size: 1.9rem; }
+.subtitle { margin: 2px 0 0; color: var(--muted); }
+.period { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.section-title { font-size: 1rem; color: var(--muted); font-weight: 600; margin: 0 0 12px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 1rem; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.kpi-label { font-size: 0.85rem; color: var(--muted); }
+.kpi-value { font-size: 1.8rem; font-weight: 700; margin: 4px 0 0; }
+.kpi-note { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+.kpi-change { font-size: 0.9rem; font-weight: 600; }
+.kpi-change.up { color: var(--bad); }
+.kpi-change.down { color: var(--good); }
+.kpi-change.flat { color: var(--muted); }
+.kpi-vs { font-weight: 400; color: var(--muted); }
+
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+@media (max-width: 520px) { .chart-grid { grid-template-columns: 1fr; } }
+
+.footer { margin-top: 32px; font-size: 0.8rem; color: var(--muted); }

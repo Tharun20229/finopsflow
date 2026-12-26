@@ -12,3 +12,4 @@ dbt_project/logs/
 .pytest_cache/
 dbt_project/.user.yml
 dbt_project/dbt_packages/
+dashboard/react-app/dist/
