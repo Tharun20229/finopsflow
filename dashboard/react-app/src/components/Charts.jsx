@@ -2,46 +2,43 @@ import {
   Bar, BarChart, CartesianGrid, Legend, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { fmtDay, fmtMonth, fmtUsd, movingAverage } from '../lib.js'
+import { fmtDay, fmtUsd, movingAverage } from '../lib.js'
 
-// Colour-blind friendly palette, one colour per service category.
+// Colour-blind friendly palette, one fixed colour per service category.
 const COLORS = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#e15759', '#76b7b2']
 
 const axisStyle = { fontSize: 12, fill: 'currentColor' }
 const compactUsd = (v) => (v >= 1000 ? `$${Math.round(v / 1000)}K` : `$${v}`)
+const margin = { top: 8, right: 8, left: 0, bottom: 0 }
 
-export function CostByServiceChart({ rows, categories }) {
+export function CostByServiceChart({ rows, services, selected }) {
   return (
     <div className="card">
       <h2>Monthly cloud cost by service</h2>
       <ResponsiveContainer width="100%" height={320}>
-        <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <BarChart data={rows} margin={margin}>
           <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
           <XAxis dataKey="month" tick={axisStyle} />
           <YAxis tickFormatter={compactUsd} tick={axisStyle} />
           <Tooltip formatter={(v) => fmtUsd(v)} />
           <Legend />
-          {categories.map((c, i) => (
-            <Bar key={c} dataKey={c} stackId="cost" fill={COLORS[i % COLORS.length]} />
-          ))}
+          {services.map((name, i) => (selected.has(i)
+            ? <Bar key={name} dataKey={name} stackId="cost" fill={COLORS[i % COLORS.length]} />
+            : null))}
         </BarChart>
       </ResponsiveContainer>
     </div>
   )
 }
 
-export function DailyCostChart({ daily }) {
-  const average = movingAverage(daily.map((d) => d.effective_cost), 7)
-  const rows = daily.map((d, i) => ({
-    date: d.charge_date,
-    cost: d.effective_cost,
-    average: average[i],
-  }))
+export function DailyCostChart({ series }) {
+  const average = movingAverage(series.map((d) => d.cost), 7)
+  const rows = series.map((d, i) => ({ date: d.date, cost: d.cost, average: average[i] }))
   return (
     <div className="card">
       <h2>Daily cloud cost</h2>
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <LineChart data={rows} margin={margin}>
           <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
           <XAxis dataKey="date" tickFormatter={fmtDay} tick={axisStyle} minTickGap={40} />
           <YAxis tickFormatter={compactUsd} tick={axisStyle} domain={['auto', 'auto']} />
@@ -55,16 +52,12 @@ export function DailyCostChart({ daily }) {
   )
 }
 
-export function UnitCostChart({ monthly }) {
-  const rows = monthly.map((m) => ({
-    month: fmtMonth(m.billing_month),
-    perThousand: m.cost_per_1k_transactions,
-  }))
+export function UnitCostChart({ rows }) {
   return (
     <div className="card">
       <h2>Cost per 1,000 transactions</h2>
       <ResponsiveContainer width="100%" height={320}>
-        <LineChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <LineChart data={rows} margin={margin}>
           <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
           <XAxis dataKey="month" tick={axisStyle} />
           <YAxis tickFormatter={(v) => `$${v.toFixed(2)}`} tick={axisStyle} domain={['auto', 'auto']} />
@@ -73,6 +66,32 @@ export function UnitCostChart({ monthly }) {
                 stroke="#e15759" strokeWidth={2.5} dot={{ r: 3 }} />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+  )
+}
+
+export function PremiumUserCostChart({ series }) {
+  return (
+    <div className="card">
+      <h2>Cost per Premium user (per day)</h2>
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart data={series} margin={margin}>
+          <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+          <XAxis dataKey="date" tickFormatter={fmtDay} tick={axisStyle} minTickGap={40} />
+          <YAxis tickFormatter={(v) => `$${v.toFixed(2)}`} tick={axisStyle} domain={['auto', 'auto']} />
+          <Tooltip formatter={(v) => fmtUsd(v, 3)} labelFormatter={fmtDay} />
+          <Legend />
+          <Line type="monotone" dataKey="perPremium" name="Premium user, daily" stroke="#b9a3cf"
+                dot={false} strokeWidth={1} />
+          <Line type="monotone" dataKey="perPremiumAvg" name="Premium user, 7-day average" stroke="#8e44ad"
+                dot={false} strokeWidth={2.5} />
+          <Line type="monotone" dataKey="perUserAvg" name="All users, 7-day average" stroke="#4e79a7"
+                dot={false} strokeWidth={2.5} />
+        </LineChart>
+      </ResponsiveContainer>
+      <p className="chart-note">
+        Uses the date range only. Users are not split by account or service, so those filters do not apply here.
+      </p>
     </div>
   )
 }

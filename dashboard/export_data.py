@@ -1,73 +1,75 @@
-"""Day 14: export the dbt summary tables from DuckDB to JSON for the dashboard.
+"""Export the dbt summary tables from DuckDB to JSON for the dashboard.
 
-The dashboard never reads the 10M-row table. It reads a few hundred summary
-rows made by dbt, which keeps the page fast and lets it run without a database.
+The dashboard never reads the 10M-row table. It reads two compact tables made by dbt:
+  * facts.json  cost, transactions and revenue per day, account and service category
+                (57,588 rows). The filters (date, account, service) work on this.
+  * daily.json  one row per day with total cost and user counts. The per-user
+                metrics work on this, because users are not split by account or service.
 
 Run from the repo root (after `dbt build`; close other programs using the database):
     python dashboard/export_data.py
 
 Output (committed to Git, so the dashboard runs without the pipeline):
     dashboard/react-app/public/data/meta.json
-    dashboard/react-app/public/data/monthly.json
     dashboard/react-app/public/data/daily.json
-    dashboard/react-app/public/data/service_monthly.json
+    dashboard/react-app/public/data/facts.json
 """
 import json
 from pathlib import Path
 
 import duckdb
-import pandas as pd
 
 DB_PATH = Path("data/finopsflow.duckdb")
 OUT_DIR = Path("dashboard/react-app/public/data")
 ROUND = 6
 
 REQUIRED_TABLES = [
-    "monthly_unit_economics", "monthly_user_unit_cost", "daily_unit_economics",
-    "daily_user_unit_cost", "monthly_cost_by_service_category", "focus_billing",
+    "daily_cost_by_account_service", "daily_unit_economics",
+    "daily_user_unit_cost", "focus_billing",
 ]
-
-MONTHLY_SQL = """
-    SELECT strftime(u.billing_month, '%Y-%m-%d') AS billing_month,
-           u.days, u.effective_cost, u.transactions, u.revenue_usd,
-           u.avg_daily_active_users, u.avg_daily_premium_users,
-           u.cost_per_1k_transactions, u.cost_per_revenue_dollar,
-           p.cost_per_user, p.cost_per_premium_user
-    FROM monthly_unit_economics u
-    JOIN monthly_user_unit_cost p USING (billing_month)
-    ORDER BY u.billing_month
-"""
 
 DAILY_SQL = """
     SELECT strftime(u.charge_date, '%Y-%m-%d') AS charge_date,
            u.effective_cost, u.transactions, u.active_users, u.premium_users,
-           u.cost_per_1k_transactions, p.cost_per_user, p.cost_per_premium_user
+           p.premium_cost
     FROM daily_unit_economics u
     JOIN daily_user_unit_cost p USING (charge_date)
     ORDER BY u.charge_date
 """
 
-SERVICE_SQL = """
-    SELECT strftime(billing_month, '%Y-%m-%d') AS billing_month,
-           service_category, effective_cost
-    FROM monthly_cost_by_service_category
-    ORDER BY billing_month, service_category
+FACTS_SQL = """
+    SELECT strftime(charge_date, '%Y-%m-%d') AS charge_date,
+           sub_account_id, service_category,
+           effective_cost, transactions, revenue_usd
+    FROM daily_cost_by_account_service
+    ORDER BY charge_date, sub_account_id, service_category
 """
 
 
-def clean(value):
-    """Plain Python values, rounded, so the JSON is stable between runs."""
-    if isinstance(value, float):
-        return round(value, ROUND)
-    if hasattr(value, "item"):
-        return clean(value.item())
-    return value
+def num(value):
+    return round(float(value), ROUND)
 
 
 def write_rows(path: Path, rows: list) -> None:
     """One row per line, so Git diffs show exactly which rows changed."""
-    lines = [json.dumps({k: clean(v) for k, v in row.items()}, ensure_ascii=False) for row in rows]
+    lines = [json.dumps(row, ensure_ascii=False) for row in rows]
     path.write_text("[\n" + ",\n".join(lines) + "\n]\n", encoding="utf-8")
+
+
+def write_facts(path: Path, dates, accounts, services, rows) -> None:
+    """Compact format: lookup lists once, then one short array per row.
+
+    Row = [day index, account index, service index, cost, transactions, revenue].
+    """
+    head = (
+        '{\n"dates": ' + json.dumps(dates) + ',\n'
+        '"accounts": ' + json.dumps(accounts) + ',\n'
+        '"services": ' + json.dumps(services, ensure_ascii=False) + ',\n'
+        '"columns": ["day", "account", "service", "cost", "transactions", "revenue"],\n'
+        '"rows": [\n'
+    )
+    body = ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows)
+    path.write_text(head + body + "\n]\n}\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -80,42 +82,52 @@ def main() -> None:
         if missing:
             raise SystemExit(f"Missing tables {missing}. Run `dbt build` in dbt_project first.")
 
-        monthly = con.execute(MONTHLY_SQL).fetchdf()
-        daily = con.execute(DAILY_SQL).fetchdf()
-        service = con.execute(SERVICE_SQL).fetchdf()
-        source_rows, source_cost = con.execute(
-            "SELECT COUNT(*), SUM(EffectiveCost) FROM focus_billing"
+        daily = con.execute(DAILY_SQL).fetchall()
+        facts = con.execute(FACTS_SQL).fetchall()
+        source_rows, source_cost, source_tx, source_rev = con.execute(
+            "SELECT COUNT(*), SUM(EffectiveCost), SUM(x_Transactions), SUM(x_RevenueUsd) FROM focus_billing"
         ).fetchone()
 
-    # The exported tables must add up to the source before anything is written.
-    for name, frame, column in (("monthly", monthly, "effective_cost"),
-                                ("daily", daily, "effective_cost"),
-                                ("service_monthly", service, "effective_cost")):
-        if abs(frame[column].sum() - source_cost) > 0.01:
-            raise SystemExit(f"{name} total {frame[column].sum():,.2f} does not match "
-                             f"focus_billing {source_cost:,.2f}")
+    dates = sorted({r[0] for r in facts})
+    accounts = sorted({r[1] for r in facts})
+    services = sorted({r[2] for r in facts})
+    day_ix = {d: i for i, d in enumerate(dates)}
+    acc_ix = {a: i for i, a in enumerate(accounts)}
+    svc_ix = {s: i for i, s in enumerate(services)}
 
-    wide = (service.pivot(index="billing_month", columns="service_category", values="effective_cost")
-            .reset_index())
-    wide.columns.name = None
+    fact_rows = [[day_ix[d], acc_ix[a], svc_ix[s], num(c), int(round(t)), num(v)]
+                 for d, a, s, c, t, v in facts]
+    daily_rows = [{"charge_date": d, "effective_cost": num(c), "transactions": int(round(t)),
+                   "active_users": int(u), "premium_users": int(p), "premium_cost": num(pc)}
+                  for d, c, t, u, p, pc in daily]
+
+    # The exported tables must add up to the source before anything is written.
+    checks = [
+        ("facts cost", sum(r[3] for r in fact_rows), float(source_cost), 0.01),
+        ("facts transactions", sum(r[4] for r in fact_rows), float(source_tx), 0.5),
+        ("facts revenue", sum(r[5] for r in fact_rows), float(source_rev), 0.01),
+        ("daily cost", sum(r["effective_cost"] for r in daily_rows), float(source_cost), 0.01),
+    ]
+    for name, got, want, tolerance in checks:
+        if abs(got - want) > tolerance:
+            raise SystemExit(f"{name} {got:,.2f} does not match focus_billing {want:,.2f}")
+    if [r["charge_date"] for r in daily_rows] != dates:
+        raise SystemExit("daily.json and facts.json do not cover the same days")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    write_rows(OUT_DIR / "monthly.json", monthly.to_dict("records"))
-    write_rows(OUT_DIR / "daily.json", daily.to_dict("records"))
-    write_rows(OUT_DIR / "service_monthly.json", wide.to_dict("records"))
+    write_facts(OUT_DIR / "facts.json", dates, accounts, services, fact_rows)
+    write_rows(OUT_DIR / "daily.json", daily_rows)
     meta = {
-        "first_date": daily["charge_date"].min(),
-        "last_date": daily["charge_date"].max(),
-        "total_cost": clean(float(source_cost)),
+        "first_date": dates[0],
+        "last_date": dates[-1],
+        "total_cost": num(source_cost),
         "source_rows": int(source_rows),
-        "service_categories": [c for c in wide.columns if c != "billing_month"],
     }
     (OUT_DIR / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
 
     print(f"Exported to {OUT_DIR}")
-    print(f"  monthly.json          {len(monthly):>4} rows")
-    print(f"  daily.json            {len(daily):>4} rows")
-    print(f"  service_monthly.json  {len(wide):>4} rows, {len(meta['service_categories'])} service categories")
+    print(f"  facts.json  {len(fact_rows):>6,} rows ({len(dates)} days, {len(accounts)} accounts, {len(services)} services)")
+    print(f"  daily.json  {len(daily_rows):>6,} rows")
     print(f"Totals match focus_billing: ${source_cost:,.2f} over {source_rows:,} rows")
 
 
