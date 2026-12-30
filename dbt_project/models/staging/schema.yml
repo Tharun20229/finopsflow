@@ -30,3 +30,19 @@ models:
         data_tests: [not_null]
       - name: effective_cost
         data_tests: [not_null]
+
+  - name: stg_daily_active_users
+    description: Daily active users by plan tier, one row per day and tier.
+    columns:
+      - name: activity_date
+        data_tests: [not_null]
+      - name: plan_tier
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Free', 'Pro', 'Premium']
+      - name: is_premium
+        data_tests: [not_null]
+      - name: active_users
+        data_tests: [not_null]

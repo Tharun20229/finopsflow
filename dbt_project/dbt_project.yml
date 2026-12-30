@@ -9,6 +9,22 @@ seed-paths: ["seeds"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
+vars:
+  # Service categories whose cost is shared by every department.
+  shared_service_categories: ['Databases', 'Networking']
+  # Department value used for cost that has no department tag.
+  unassigned_department: 'Unassigned'
+  # How much cloud resource one active user of each plan tier is assumed to use,
+  # relative to a Free user. This is an assumption: change it to test other cases.
+  # Anomaly features compare each day with the days before it.
+  baseline_obs_resource: 14   # previous days with cost, per account and service
+  baseline_days_service: 28   # previous days, per service category
+  min_baseline_obs: 7         # fewer previous days than this and a row is not scored
+  tier_cost_weights:
+    Free: 1
+    Pro: 2
+    Premium: 4
+
 models:
   finopsflow:
     staging:

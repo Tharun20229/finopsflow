@@ -28,3 +28,147 @@ models:
         data_tests: [not_null]
       - name: effective_cost
         data_tests: [not_null]
+
+  - name: daily_unit_economics
+    description: One row per day with cost, transactions, revenue, active users and unit cost ratios.
+    columns:
+      - name: charge_date
+        data_tests: [not_null, unique]
+      - name: effective_cost
+        data_tests: [not_null]
+      - name: active_users
+        description: Total active users that day. Null would mean the day has no DAU row.
+        data_tests: [not_null]
+      - name: cost_per_1k_transactions
+        data_tests: [not_null]
+      - name: cost_per_revenue_dollar
+        data_tests: [not_null]
+
+  - name: monthly_unit_economics
+    description: Monthly unit economics, ratios computed from monthly totals.
+    columns:
+      - name: billing_month
+        data_tests: [not_null, unique]
+      - name: cost_per_1k_transactions
+        data_tests: [not_null]
+      - name: cost_per_revenue_dollar
+        data_tests: [not_null]
+
+  - name: department_cost_allocation
+    description: >
+      Every dollar of cost assigned to a department. Shared services and untagged
+      cost are split across departments in proportion to each department's direct
+      spend that day.
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: department
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Engineering', 'Operations', 'Analytics', 'Product', 'Marketing', 'Finance']
+      - name: cost_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['direct', 'allocated_shared', 'allocated_unassigned']
+      - name: effective_cost
+        data_tests: [not_null]
+
+  - name: monthly_department_cost
+    description: Monthly cost per department after allocation.
+    columns:
+      - name: billing_month
+        data_tests: [not_null]
+      - name: department
+        data_tests: [not_null]
+      - name: total_cost
+        data_tests: [not_null]
+
+  - name: daily_cost_per_tier
+    description: >
+      Each day's total cost split across plan tiers using weighted active users.
+      The weights are an assumption set in dbt_project.yml (tier_cost_weights).
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: plan_tier
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Free', 'Pro', 'Premium']
+      - name: weight
+        description: Null would mean a plan tier is missing from tier_cost_weights.
+        data_tests: [not_null]
+      - name: allocated_cost
+        data_tests: [not_null]
+      - name: cost_per_user
+        data_tests: [not_null]
+
+  - name: daily_user_unit_cost
+    description: Cost per active user and per Premium user for each day.
+    columns:
+      - name: charge_date
+        data_tests: [not_null, unique]
+      - name: cost_per_user
+        description: Total cost divided by total active users that day.
+        data_tests: [not_null]
+      - name: cost_per_premium_user
+        description: Cost allocated to Premium divided by Premium users that day.
+        data_tests: [not_null]
+
+  - name: monthly_user_unit_cost
+    description: Monthly cost per user per day, computed from monthly totals.
+    columns:
+      - name: billing_month
+        data_tests: [not_null, unique]
+      - name: cost_per_user
+        data_tests: [not_null]
+      - name: cost_per_premium_user
+        data_tests: [not_null]
+
+  - name: anomaly_features_resource_day
+    description: >
+      Anomaly features per account and service category per day, compared with the
+      resource's previous days. Built from the anomaly test copy of the data.
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: sub_account_id
+        data_tests: [not_null]
+      - name: service_category
+        data_tests: [not_null]
+      - name: cost
+        data_tests: [not_null]
+      - name: baseline_n
+        data_tests: [not_null]
+      - name: is_scorable
+        data_tests: [not_null]
+      - name: day_of_week
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4, 5, 6]
+                quote: false
+
+  - name: anomaly_features_service_day
+    description: >
+      Anomaly features per service category per day (all accounts together),
+      including the unit cost per 1,000 transactions.
+    columns:
+      - name: charge_date
+        data_tests: [not_null]
+      - name: service_category
+        data_tests: [not_null]
+      - name: cost
+        data_tests: [not_null]
+      - name: unit_cost_per_1k
+        data_tests: [not_null]
+      - name: baseline_n
+        data_tests: [not_null]
+      - name: is_scorable
+        data_tests: [not_null]

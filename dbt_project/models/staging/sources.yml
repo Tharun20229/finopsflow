@@ -2,11 +2,11 @@ version: 2
 
 sources:
   - name: finopsflow
-    description: Tables loaded into DuckDB by db/load_focus.py (FOCUS format).
+    description: Tables loaded into DuckDB by the db/ and ingestion/ scripts.
     schema: main
     tables:
       - name: focus_billing
-        description: 10M rows of normalized FOCUS billing data.
+        description: 10M rows of normalized FOCUS billing data (db/load_focus.py).
         columns:
           - name: BillingAccountId
             data_tests: [not_null]
@@ -20,3 +20,39 @@ sources:
             data_tests: [not_null]
           - name: EffectiveCost
             data_tests: [not_null]
+
+      - name: daily_active_users
+        description: Synthetic daily active users by plan tier (ingestion/generate_dau.py).
+        columns:
+          - name: activity_date
+            data_tests: [not_null]
+          - name: plan_tier
+            data_tests: [not_null]
+          - name: active_users
+            data_tests: [not_null]
+
+      - name: anomaly_test_daily_cost
+        description: >
+          Copy of daily_cost_by_account_service with known anomalies injected
+          (anomaly/inject_anomalies.py). Used to test the anomaly detector.
+        columns:
+          - name: charge_date
+            data_tests: [not_null]
+          - name: sub_account_id
+            data_tests: [not_null]
+          - name: service_category
+            data_tests: [not_null]
+          - name: effective_cost
+            data_tests: [not_null]
+
+      - name: anomaly_labels
+        description: One row per resource-day that was changed, with the type and size of the change.
+        columns:
+          - name: event_id
+            data_tests: [not_null]
+          - name: anomaly_type
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ['spike', 'drop', 'deployment']
