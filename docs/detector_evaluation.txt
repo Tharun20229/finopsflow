@@ -1,0 +1,30 @@
+Detector evaluation (seed 42 data, settings chosen on other seeds)
+
+Events found: 25 of 29 (86%)
+Alerts: 133 in total; 31 point at an injected anomaly (precision 23%), 102 do not
+
+Resource level  (features: ratio_to_baseline, unit_cost_ratio; 0.2% of rows flagged)
+  alerts 112, true 24, precision 21%
+  spikes and drops found: 24 of 28 (86%)  [spikes 80%, drops 100%]
+
+Service level   (features: unit_cost_ratio; 1.0% of rows flagged)
+  alerts 21, in the deployment window 7, precision 33%
+  deployment detected: yes, on its first day: yes, days flagged: 7 of 10
+
+Comparison with a simple rule
+  resource |z-score| > 3:       alerts 1652, spikes and drops found 15 of 28, precision 2%
+  service |unit cost z| > 3:    alerts   29, deployment days flagged 3 of 10, precision 10%
+
+Sensitivity to the alert rate (descriptive only; the settings were not tuned here)
+  level       rate  alerts     found  precision
+  resource   0.1%      56     20/28        36%
+  resource   0.2%     112     24/28        21%  <- chosen
+  resource   0.3%     168     24/28        14%
+  resource   0.5%     280     26/28        10%
+  resource   1.0%     559     26/28         5%
+  service    0.5%      11    3/10 d        27%
+  service    1.0%      21    7/10 d        33%  <- chosen
+  service    2.0%      43   10/10 d        23%
+  service    3.0%      64   10/10 d        16%
+
+Stability over 10 forest random seeds: spikes and drops found 23 to 24 of 28, deployment days flagged 7 to 7 of 10
